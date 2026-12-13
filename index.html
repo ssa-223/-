@@ -3,25 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2150d0">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
 <meta name="kq-bundled" content="1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="国試アプリ">
 <title>看護師国試 問題アプリ</title>
 <meta name="claude:search" content="看護師国家試験の対策問題を解く学習アプリ。試験までの残り日数を大きく表示し、必修・一般・状況設定・図問題を章ごとに選んで出題する。解答ごとに直近の正答率から完璧・覚えた・苦手を判定し、苦手な問題だけを解き直せる。一問一答形式の国試対策ドリル、問題集アプリ。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1320);--card:light-dark(#f2f4f9,#1a1f2e);--line:light-dark(#dfe3ec,#2b3246);--ink:light-dark(#141824,#e9ecf4);--mute:light-dark(#596275,#9aa3b6);--band:light-dark(#2150d0,#1b3893);--sel:light-dark(#2150d0,#6f93ff);--bandink:#fff;--acc:#ff5a3c;--pf:#e7a000;--ok:#1f9d6a;--wk:#e5484d;--no:light-dark(#c8cdd8,#454d61)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 0 max(16px,env(safe-area-inset-right))}
@@ -763,5 +761,71 @@ renderDays();
 initDB();
 }
 </script>
+<style id="simple">
+/* シンプル版：白黒＋状態色だけ。線は細く、塗りは最小限 */
+:root{--bg:light-dark(#ffffff,#121212);--card:light-dark(#f4f4f4,#1e1e1e);--line:light-dark(#e2e2e2,#333333);--ink:light-dark(#1b1b1b,#ececec);--mute:light-dark(#6e6e6e,#9b9b9b);--band:var(--ink);--sel:var(--ink);--bandink:var(--ink);--acc:var(--ink);--pf:#d0a21f;--ok:#2f9466;--wk:#d4483f;--no:light-dark(#d6d6d6,#444444)}
+body{font-family:"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",sans-serif}
+h2{font-weight:700}
+button:focus-visible,input:focus-visible,label:focus-within{outline:2px solid var(--ink)}
+/* ホーム */
+.band{background:none;color:var(--ink);padding-bottom:20px;border-bottom:1px solid var(--line)}
+.lab,.today{opacity:1;color:var(--mute)}
+.big{font-weight:700;margin-bottom:16px}
+.big b{font-weight:700;letter-spacing:-2px}
+.big span{font-size:20px;color:var(--mute)}
+.sbar{height:6px;border-radius:3px;background:var(--card)}
+.leg b{font-size:19px;font-weight:700}
+.leg li{color:var(--mute)}.leg b{color:var(--ink)}
+.dot{width:8px;height:8px}
+.fl{color:var(--mute);font-size:13px}
+.chip{border-width:1px;border-radius:8px;min-height:40px;padding:6px 12px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.pick{border-width:1px;border-radius:8px;background:none}
+.pick::after{color:var(--mute);font-weight:400;text-decoration:underline}
+.go{background:var(--ink);color:var(--bg);border-radius:10px;font-size:17px;font-weight:700;min-height:52px}
+.go small{font-weight:400;opacity:.75}
+.weakbtn{border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:16px;border-radius:10px}
+.actbar button{min-height:52px}
+/* 問題 */
+.x{background:none;border:1px solid var(--line)}
+.qprog{height:4px;background:var(--card)}
+.qprog i{background:var(--ink)}
+.tag{background:none;border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+.tag.st-perfect{background:none;border-color:var(--pf);color:var(--pf)}
+.tag.st-ok{background:none;border-color:var(--ok);color:var(--ok)}
+.tag.st-weak{background:none;border-color:var(--wk);color:var(--wk)}
+.tag.new{border-color:var(--line);color:var(--mute)}
+.case{background:none;border:1px solid var(--line);border-left:3px solid var(--ink);border-radius:6px}
+.case .ch{color:var(--mute)}
+.stem{font-weight:400}
+.stem b{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.hint{color:var(--mute);font-weight:400}
+.fig{border-radius:6px}
+.opt{border-width:1px;border-radius:10px;min-height:50px}
+.opt .n{background:none;border:1px solid var(--line);font-weight:700}
+.opt.sel{border-color:var(--ink)}.opt.sel .n{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 7%,var(--bg))}.opt.right .n{background:var(--ok);border-color:var(--ok)}
+.opt.wrong{border-color:var(--wk);background:color-mix(in srgb,var(--wk) 7%,var(--bg))}.opt.wrong .n{background:var(--wk);border-color:var(--wk)}
+.fb{background:none!important;color:var(--ink);border-radius:0;padding:2px 0 2px 14px;border-left:4px solid}
+.fb.ok{border-color:var(--ok)}.fb.ng{border-color:var(--wk)}
+.fb .h{font-size:20px;font-weight:700}
+.fb.ok .h{color:var(--ok)}.fb.ng .h{color:var(--wk)}
+.kp{border:0;background:var(--card);border-radius:8px}
+.kp .k,.ex .k{color:var(--mute);font-weight:700}
+/* 結果・成績・設定 */
+.score .r{color:var(--ink);font-weight:700}
+.mk{width:22px;height:22px;background:none!important;border:1.5px solid}
+.mk.o{color:var(--ok)}.mk.x2{color:var(--wk)}
+.btn2{border-width:1px;background:none;font-weight:700;border-radius:10px}
+.row .sbar{height:6px}
+.mini{border-width:1px;border-radius:8px}
+.mini.w{border-color:var(--line);color:var(--wk)}
+.card{border-radius:10px}
+.date{border-width:1px}
+.danger{border-width:1px}
+.nav button[aria-current=page]{color:var(--ink);font-weight:700}
+.ck input{accent-color:var(--ink)}
+.sheet{border-radius:14px 14px 0 0}
+</style>
 </body>
 </html>
