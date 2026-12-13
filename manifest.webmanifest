@@ -1,0 +1,17 @@
+{
+  "name": "看護師国試 問題アプリ",
+  "short_name": "国試アプリ",
+  "description": "看護師国家試験の対策問題を必修・一般・状況設定・図問題から選んで解き、苦手な問題を繰り返し練習するアプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#2150d0",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2150d0">
+<meta name="kq-bundled" content="1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="国試アプリ">
+<title>看護師国試 問題アプリ</title>
+<meta name="claude:search" content="看護師国家試験の対策問題を解く学習アプリ。試験までの残り日数を大きく表示し、必修・一般・状況設定・図問題を章ごとに選んで出題する。解答ごとに直近の正答率から完璧・覚えた・苦手を判定し、苦手な問題だけを解き直せる。一問一答形式の国試対策ドリル、問題集アプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1320);--card:light-dark(#f2f4f9,#1a1f2e);--line:light-dark(#dfe3ec,#2b3246);--ink:light-dark(#141824,#e9ecf4);--mute:light-dark(#596275,#9aa3b6);--band:light-dark(#2150d0,#1b3893);--sel:light-dark(#2150d0,#6f93ff);--bandink:#fff;--acc:#ff5a3c;--pf:#e7a000;--ok:#1f9d6a;--wk:#e5484d;--no:light-dark(#c8cdd8,#454d61)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:680px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) 0 max(16px,env(safe-area-inset-right))}
+[hidden]{display:none!important}
+h2{font-size:22px;line-height:1.2;margin:0 0 14px;font-weight:800}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.band{background:var(--band);color:var(--bandink);padding:calc(22px + env(safe-area-inset-top)) 0 26px}
+.lab{margin:0;font-size:15px;opacity:.92}
+.big{margin:4px 0 14px;display:flex;align-items:baseline;gap:8px;font-weight:800}
+.big b{font-size:clamp(64px,20vw,104px);line-height:1;letter-spacing:-1px}
+.big span{font-size:24px}
+.sbar{display:flex;height:16px;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.22)}
+.sbar i{display:block;height:100%}
+.leg{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.leg li{font-size:13px;line-height:1.3}
+.leg b{display:block;font-size:22px;font-weight:800}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:1px}
+.today{margin:12px 0 0;font-size:14px;opacity:.92}
+.loading{padding:40px 0;color:var(--mute)}
+</style>
+<main id="v-home" class="view">
+  <section class="band">
+    <div class="wrap">
+      <p class="lab">第116回 看護師国家試験 <span id="exam-label">2027年2月14日（日）</span>まで</p>
+      <p class="big"><span>あと</span><b id="days">--</b><span>日</span></p>
+      <div class="sbar" id="sum-bar" aria-hidden="true"></div>
+      <ul class="leg" id="sum-leg"></ul>
+      <p class="today" id="today">問題データを読み込み中…</p>
+    </div>
+  </section>
+
+<style>
+.panel{padding-top:22px;padding-bottom:70px}
+.actbar{position:sticky;bottom:calc(58px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;padding:12px 0;background:linear-gradient(to top,var(--bg) 75%,transparent);margin-top:8px}
+.actbar button{margin:0;min-height:56px}.actbar small{display:block;margin:0!important;line-height:1.2}
+.field{margin:0 0 16px}
+.fl{margin:0 0 6px;font-size:14px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:22px;border:2px solid var(--line);background:var(--bg);font-size:15px}
+.chip[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
+.pick{width:100%;min-height:48px;text-align:left;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);display:flex;justify-content:space-between;align-items:center;font-size:16px}
+.pick::after{content:"変更";font-size:13px;color:var(--sel);font-weight:800}
+.go{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:19px;font-weight:800;margin-top:6px}
+.go:disabled{opacity:.45;cursor:default}
+.go small{font-size:14px;font-weight:500;opacity:.95;margin-left:6px}
+.weakbtn{width:100%;min-height:52px;border:2px solid var(--wk);border-radius:14px;background:transparent;color:var(--wk);font-size:17px;font-weight:800;margin-top:10px}
+.weakbtn:disabled{opacity:.4;cursor:default}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+</style>
+  <section class="wrap panel">
+    <h2>問題を解く</h2>
+    <div class="field"><p class="fl">問題の種類</p><div class="chips" id="c-sec"></div></div>
+    <div class="field"><p class="fl">範囲</p><button class="pick" id="b-ch" type="button"><span id="ch-label">全26章</span></button></div>
+    <div class="field"><p class="fl">出題する問題</p><div class="chips" id="c-tgt"></div></div>
+    <div class="field"><p class="fl">問題数</p><div class="chips" id="c-cnt"></div></div>
+    <div class="field"><p class="fl">順番</p><div class="chips" id="c-ord"></div></div>
+    <p class="note" id="sync-home"></p>
+    <div class="actbar"><button class="weakbtn" id="b-weak" type="button" disabled>苦手だけ<small id="weakn"></small></button><button class="go" id="b-start" type="button" disabled>スタート<small id="match"></small></button></div>
+  </section>
+</main>
+
+<style>
+.qtop{display:flex;align-items:center;gap:12px;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:10px;position:sticky;top:0;background:var(--bg);z-index:5}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);font-size:18px;flex:none}
+.qprog{flex:1;height:8px;border-radius:4px;background:var(--card);overflow:hidden}
+.qprog i{display:block;height:100%;background:var(--band);width:0}
+#q-pos{font-size:14px;color:var(--mute);flex:none}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px;font-size:13px}
+.tag{padding:3px 9px;border-radius:12px;background:var(--card);color:var(--mute)}
+.tag.st-perfect{background:var(--pf);color:#1d1600}.tag.st-ok{background:var(--ok);color:#fff}.tag.st-weak{background:var(--wk);color:#fff}
+.tag.new{background:transparent;border:1px solid var(--acc);color:var(--acc)}
+.case{background:var(--card);border-left:5px solid var(--sel);border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:15px}
+.case p{margin:0}.case .ch{font-weight:800;color:var(--sel);margin-bottom:4px;font-size:13px}
+.stem{font-size:18px;line-height:1.65;margin:0 0 14px;font-weight:500}
+.stem b{color:var(--acc)}
+.fig{display:block;max-width:100%;margin:0 auto 14px;border-radius:10px;background:#fff;border:1px solid var(--line)}
+.opts{display:grid;gap:10px;margin:0 0 16px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;min-height:52px;padding:11px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:16px;line-height:1.5}
+.opt .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--card);font-weight:800;font-size:14px}
+.opt .t{flex:1}
+.opt img{display:block;max-width:100%;max-height:180px;margin-top:6px;background:#fff;border-radius:8px}
+.opt.sel{border-color:var(--sel)}.opt.sel .n{background:var(--sel);color:#fff}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}.opt.right .n{background:var(--ok);color:#fff}
+.opt.wrong{border-color:var(--wk);background:color-mix(in srgb,var(--wk) 12%,var(--bg))}.opt.wrong .n{background:var(--wk);color:#fff}
+.opt:disabled{cursor:default;color:var(--ink)}
+.hint{font-size:14px;color:var(--acc);margin:-6px 0 12px;font-weight:800}
+.fb{border-radius:14px;padding:14px 16px;margin:0 0 14px;color:#fff}
+.fb.ok{background:var(--ok)}.fb.ng{background:var(--wk)}
+.fb p{margin:0}.fb .h{font-size:24px;font-weight:800}
+.fb .chg{font-size:14px;margin-top:4px;opacity:.95}
+.kp{border:2px solid var(--acc);border-radius:12px;padding:10px 14px;margin:0 0 14px}
+.kp p{margin:0}.kp .k{font-size:13px;font-weight:800;color:var(--acc)}
+.ex{margin:0 0 14px}.ex .k{font-size:13px;font-weight:800;color:var(--sel);margin:0 0 2px}.ex p{margin:0 0 6px}
+.ex ul{margin:0;padding-left:1.2em}.ex li{margin:0 0 4px}
+.small{font-size:13px;color:var(--mute);margin:0 0 6px}
+.qfoot{position:sticky;bottom:0;background:linear-gradient(to top,var(--bg) 70%,transparent);padding:12px 0 calc(12px + env(safe-area-inset-bottom))}
+#q-body{padding-bottom:8px}
+</style>
+<main id="v-quiz" class="view" hidden>
+  <div class="qtop wrap"><button id="q-quit" class="x" type="button" aria-label="終了">✕</button><div class="qprog"><i id="q-pbar"></i></div><span id="q-pos"></span></div>
+  <div class="wrap" id="q-body"></div>
+  <div class="qfoot"><div class="wrap"><button id="q-submit" class="go" type="button" hidden disabled>解答する</button><button id="q-next" class="go" type="button" hidden>次へ</button></div></div>
+</main>
+
+<style>
+.score{text-align:center;padding:calc(28px + env(safe-area-inset-top)) 0 8px}
+.score .r{font-size:64px;font-weight:800;line-height:1;color:var(--sel)}
+.score p{margin:6px 0 0;color:var(--mute)}
+.rlist{list-style:none;padding:0;margin:18px 0}
+.rlist li{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mk{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+.mk.o{background:var(--ok)}.mk.x2{background:var(--wk)}
+.rlist .s{flex:1}.rlist .s span{display:block;color:var(--mute);font-size:12px}
+.btn2{width:100%;min-height:50px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:16px;font-weight:800;margin-top:10px}
+</style>
+<main id="v-result" class="view" hidden>
+  <div class="wrap" style="padding-bottom:110px">
+    <div class="score"><div class="r" id="r-rate">--</div><p id="r-sub"></p></div>
+    <button class="go" id="r-retry" type="button">間違えた問題を解き直す</button>
+    <button class="btn2" id="r-again" type="button">同じ条件でもう一度</button>
+    <button class="btn2" id="r-home" type="button">ホームへ</button>
+    <ul class="rlist" id="r-list"></ul>
+  </div>
+</main>
+
+<style>
+.secsum{display:grid;gap:12px;margin:0 0 24px}
+.row{padding:12px 0;border-bottom:1px solid var(--line)}
+.row .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:15px}
+.row .top b{font-weight:800}.row .top span{font-size:13px;color:var(--mute);flex:none}
+.row .sbar{background:var(--card);height:12px;margin:8px 0 6px}
+.row .nums{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.row .acts{display:flex;gap:8px;margin-top:8px}
+.mini{min-height:44px;padding:6px 14px;border-radius:10px;border:2px solid var(--line);background:var(--bg);font-size:14px}
+.mini.w{border-color:var(--wk);color:var(--wk);font-weight:800}
+.mini:disabled{opacity:.4;cursor:default}
+</style>
+<main id="v-stats" class="view" hidden>
+  <div class="wrap" style="padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:110px">
+    <h2>成績</h2>
+    <div class="secsum" id="st-sec"></div>
+    <h2>章ごと</h2>
+    <div id="st-ch"></div>
+  </div>
+</main>
+
+<style>
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin:0 0 16px}
+.card p{margin:0 0 8px}.card p:last-child{margin:0}
+.date{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.rules{margin:0;padding-left:1.2em}.rules li{margin:0 0 6px}
+.danger{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--wk);background:transparent;color:var(--wk);font-weight:800}
+</style>
+<main id="v-set" class="view" hidden>
+  <div class="wrap" style="padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:110px">
+    <h2>設定</h2>
+    <div class="card">
+      <p><b>試験日</b></p>
+      <p><input class="date" type="date" id="exam-in"> <button class="mini" id="exam-reset" type="button">2027/2/14に戻す</button></p>
+      <p class="small">第116回 看護師国家試験は2027年2月14日（日）です。</p>
+    </div>
+    <div class="card">
+      <p><b>判定のしかた</b>（その問題の直近3回の解答で判定）</p>
+      <ul class="rules">
+        <li><span class="dot" style="background:var(--pf)"></span><b>完璧</b>：正答率100％（2回以上解答）</li>
+        <li><span class="dot" style="background:var(--ok)"></span><b>覚えた</b>：正答率60％以上（1回目で正解を含む）</li>
+        <li><span class="dot" style="background:var(--wk)"></span><b>苦手</b>：正答率60％未満</li>
+        <li><span class="dot" style="background:var(--no)"></span><b>未学習</b>：まだ解いていない</li>
+      </ul>
+      <p class="small" style="margin-top:8px">例：不正解のあと2回続けて正解すると「覚えた」、3回続けて正解すると「完璧」になります。「2つ選べ」は2つとも合っていて正解です。</p>
+    </div>
+    <div class="card">
+      <p><b>記録の保存</b></p>
+      <p id="sync-set">確認中…</p>
+    </div>
+    <div class="card">
+      <p><b>記録のバックアップ・引っ越し</b></p>
+      <p class="small">機種変更や、claude.ai版とホーム画面のアプリ版のあいだで記録を移すときに使います。書き出した内容を、移したい先の「記録を読み込む」に貼り付けてください。</p>
+      <p><button class="mini" id="b-exp" type="button">記録を書き出す</button> <button class="mini" id="b-imp" type="button">記録を読み込む</button></p>
+    </div>
+    <div class="card" id="card-off" hidden>
+      <p><b>オフラインで使う</b></p>
+      <p class="small">全問題をこの端末に保存すると、電波のない場所でも解けます（約8MB）。</p>
+      <p><button class="mini" id="b-off" type="button">全問題をオフライン用に保存</button></p>
+      <p class="small" id="off-st"></p>
+    </div>
+    <div class="card" id="card-inst">
+      <p><b>ホーム画面に追加</b></p>
+      <div id="inst-body"></div>
+    </div>
+    <div class="card">
+      <p><b>学習記録をリセット</b></p>
+      <p class="small">すべての解答記録を消して、全問を未学習に戻します。</p>
+      <button class="danger" id="b-reset" type="button">記録をリセット</button>
+    </div>
+  </div>
+</main>
+
+<style>
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+.nav button{min-height:58px;border:0;background:none;font-size:12px;color:var(--mute);display:grid;place-items:center;gap:0;padding:6px 0}
+.nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav button[aria-current=page]{color:var(--sel);font-weight:800}
+.modal{position:fixed;inset:0;background:rgba(10,14,25,.55);display:grid;align-items:end;z-index:20}
+.sheet{background:var(--bg);border-radius:18px 18px 0 0;max-height:86vh;display:flex;flex-direction:column;width:100%;max-width:680px;margin:0 auto}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.sheet header b{font-size:17px}
+.sheet .body{overflow:auto;padding:6px 16px}
+.sheet footer{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:10px}
+.sheet footer .go{margin:0}
+.ck{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line);font-size:15px}
+.ck input{width:22px;height:22px;accent-color:var(--band);flex:none}
+.ck span{flex:1}.ck small{color:var(--mute);flex:none}
+.dlg{background:var(--bg);border-radius:16px;margin:auto 16px;padding:18px;max-width:420px;justify-self:center;align-self:center}
+.dlg p{margin:0 0 14px}
+.bk{width:100%;min-height:160px;font:13px/1.4 ui-monospace,Menlo,monospace;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.filel{display:inline-flex;align-items:center;position:relative;overflow:hidden}.filel input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.steps{margin:0;padding-left:1.3em}.steps li{margin:0 0 4px}
+.dlg .acts{display:flex;gap:10px}.dlg .acts button{flex:1;min-height:48px;border-radius:12px;font-weight:800}
+</style>
+<nav class="nav" id="nav">
+  <button type="button" data-v="home" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
+  <button type="button" data-v="stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>成績</button>
+  <button type="button" data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定</button>
+</nav>
+
+<div class="modal" id="m-ch" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="範囲を選ぶ">
+    <header><b>範囲を選ぶ</b><span><button class="mini" id="ch-all" type="button">全選択</button> <button class="mini" id="ch-none" type="button">全解除</button></span></header>
+    <div class="body" id="ch-list"></div>
+    <footer><button class="btn2" id="ch-cancel" type="button" style="margin:0">キャンセル</button><button class="go" id="ch-ok" type="button">決定</button></footer>
+  </div>
+</div>
+<div class="modal" id="m-bk" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="記録のバックアップ">
+    <header><b id="bk-title">記録を書き出す</b><button class="mini" id="bk-close" type="button">閉じる</button></header>
+    <div class="body">
+      <p class="small" id="bk-msg"></p>
+      <textarea id="bk-text" class="bk" spellcheck="false"></textarea>
+      <p id="bk-file-row" hidden><label class="mini filel">ファイルを選ぶ<input type="file" id="bk-file" accept=".json,.txt,application/json,text/plain"></label></p>
+      <p class="small" id="bk-res"></p>
+    </div>
+    <footer id="bk-foot"></footer>
+  </div>
+</div>
+<div class="modal" id="m-dlg" hidden>
+  <div class="dlg" role="alertdialog" aria-modal="true"><p id="dlg-msg"></p><div class="acts"><button class="btn2" id="dlg-no" type="button" style="margin:0">キャンセル</button><button class="go" id="dlg-yes" type="button" style="margin:0"></button></div></div>
+</div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const SECN = ["必修", "一般", "状況設定", "図問題"];
+const STN = {perfect: "完璧", ok: "覚えた", weak: "苦手", none: "未学習"};
+const STC = {perfect: "var(--pf)", ok: "var(--ok)", weak: "var(--wk)", none: "var(--no)"};
+const DEF_EXAM = "2027-02-14";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+const ls = {get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+            set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+
+let IDX = null, CH = [], ALL = [];
+const DATA = {};
+let P = ls.get("kq_prog_v1", {});
+let S = Object.assign({sec: "all", tgt: "all", cnt: 20, ord: "rand", chs: null, exam: DEF_EXAM, examT: 0}, ls.get("kq_set_v1", {}));
+let Q = null, last = null;
+let db = null, uid = null, dbReady = false, sync = "wait";
+
+const saveSet = () => ls.set("kq_set_v1", S);
+const saveP = () => ls.set("kq_prog_v1", P);
+const rec = it => (P[it.k] || {})[it.id];
+function status(r) {
+  if (!r || !r.n) return "none";
+  const h = r.h || "", c = [...h].filter(x => x === "1").length, rate = h.length ? c / h.length : 0;
+  if (rate === 1 && h.length >= 2) return "perfect";
+  return rate >= 0.6 ? "ok" : "weak";
+}
+function record(it, ok) {
+  const m = P[it.k] || (P[it.k] = {});
+  const r = Object.assign({n: 0, c: 0, h: ""}, m[it.id]);
+  r.n++; if (ok) r.c++; r.h = (r.h + (ok ? "1" : "0")).slice(-3); r.t = Date.now();
+  m[it.id] = r; saveP(); queueWrite(it.k);
+}
+
+/* ---------- days left ---------- */
+function daysLeft() {
+  const [y, m, d] = S.exam.split("-").map(Number);
+  const t = new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  return Math.round((new Date(y, m - 1, d) - today) / 864e5);
+}
+function renderDays() {
+  const [y, m, d] = S.exam.split("-").map(Number);
+  const wd = "日月火水木金土"[new Date(y, m - 1, d).getDay()];
+  $("#exam-label").textContent = `${y}年${m}月${d}日（${wd}）`;
+  const n = daysLeft();
+  $("#days").textContent = n > 0 ? n : n === 0 ? "0" : "--";
+  $("#exam-in").value = S.exam;
+}
+
+/* ---------- counts ---------- */
+function counts(list) {
+  const c = {perfect: 0, ok: 0, weak: 0, none: 0};
+  for (const it of list) c[status(rec(it))]++;
+  return c;
+}
+function barHTML(c, total) {
+  return ["perfect", "ok", "weak", "none"].map(s => `<i style="width:${total ? c[s] / total * 100 : 0}%;background:${STC[s]}"></i>`).join("");
+}
+function renderHome() {
+  renderDays();
+  if (!IDX) return;
+  const c = counts(ALL);
+  $("#sum-bar").innerHTML = barHTML(c, ALL.length);
+  $("#sum-leg").innerHTML = ["perfect", "ok", "weak", "none"].map(s => `<li><span class="dot" style="background:${STC[s]}"></span>${STN[s]}<b>${c[s].toLocaleString()}</b></li>`).join("");
+  const t = new Date(), t0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+  let today = 0; for (const k in P) for (const id in P[k]) if ((P[k][id].t || 0) >= t0) today++;
+  $("#today").textContent = `全${ALL.length.toLocaleString()}問 ・ 今日解いた問題 ${today}問`;
+  chipGroup("#c-sec", [["all", "全部"], ["0", "必修"], ["1", "一般"], ["2", "状況設定"], ["3", "図問題"]], "sec");
+  chipGroup("#c-tgt", [["all", "すべて"], ["none", "未学習"], ["weak", "苦手のみ"], ["weaknone", "苦手＋未学習"], ["notperfect", "完璧以外"]], "tgt");
+  chipGroup("#c-cnt", [[10, "10問"], [20, "20問"], [50, "50問"], [0, "全部"]], "cnt");
+  chipGroup("#c-ord", [["rand", "ランダム"], ["seq", "番号順"]], "ord");
+  const chs = S.chs || CH.map(c => c.k);
+  $("#ch-label").textContent = chs.length === CH.length ? `全${CH.length}章` : chs.length === 1 ? (CH.find(c => c.k === chs[0]) || {}).name : `${chs.length}章を選択`;
+  const n = pool(opts()).length, w = pool(Object.assign(opts(), {tgt: "weak"})).length;
+  $("#match").textContent = `該当 ${n.toLocaleString()}問`;
+  $("#b-start").disabled = !n;
+  $("#weakn").textContent = `${w.toLocaleString()}問`;
+  $("#b-weak").disabled = !w;
+  $("#sync-home").textContent = syncText();
+}
+function chipGroup(sel, items, key) {
+  const box = $(sel);
+  box.innerHTML = items.map(([v, l]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${String(S[key]) === String(v)}">${l}</button>`).join("");
+  box.onclick = e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    S[key] = typeof items[0][0] === "number" ? Number(b.dataset.v) : b.dataset.v;
+    saveSet(); renderHome();
+  };
+}
+
+/* ---------- pool ---------- */
+const opts = () => ({chs: new Set(S.chs || CH.map(c => c.k)), sec: S.sec, tgt: S.tgt, cnt: S.cnt, ord: S.ord});
+function tgtOK(t, st) {
+  return t === "all" || (t === "none" && st === "none") || (t === "weak" && st === "weak") ||
+    (t === "weaknone" && (st === "weak" || st === "none")) || (t === "notperfect" && st !== "perfect");
+}
+function pool(o) {
+  return ALL.filter(it => o.chs.has(it.k) && (o.sec === "all" || it.s === Number(o.sec)) && tgtOK(o.tgt, status(rec(it))));
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function arrange(list, ord, cnt) {
+  if (ord === "seq") return cnt ? list.slice(0, cnt) : list.slice();
+  const units = [], gm = new Map();
+  for (const it of list) {
+    if (it.s === 2) { const key = it.k + "/" + it.cn; if (!gm.has(key)) { const u = []; gm.set(key, u); units.push(u); } gm.get(key).push(it); }
+    else units.push([it]);
+  }
+  shuffle(units);
+  const out = [];
+  for (const u of units) { if (cnt && out.length >= cnt) break; out.push(...u); }
+  return out;
+}
+
+/* ---------- data files ---------- */
+/* 問題データ：claude.ai版は data/ に章ごと、ホーム画面のアプリ版（kq-bundled）は2つのファイルにまとめて置く */
+const BUNDLED = !!document.querySelector('meta[name="kq-bundled"]');
+const DPATH = BUNDLED ? "" : "data/";
+async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); }
+async function getJSONp(u, onb) {
+  const r = await fetch(u); if (!r.ok) throw new Error(u);
+  if (!r.body || !onb) return r.json();
+  const rd = r.body.getReader(), parts = []; let n = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; onb(n); }
+  return JSON.parse(await new Blob(parts).text());
+}
+const fileOf = it => it.s === 3 ? CH[it.c].ffile : CH[it.c].file;
+async function loadFiles(files, onp) {
+  if (BUNDLED) {
+    const need = [...new Set(files.filter(f => !DATA[f]).map(f => f[0] === "f" ? "figures.json" : "questions.json"))];
+    for (const b of need) {
+      const label = b === "figures.json" ? "図問題" : "問題";
+      const obj = await getJSONp(b, n => onp && onp(`${label} ${(n / 1048576).toFixed(1)}MB`));
+      for (const f in obj) DATA[f] = new Map(obj[f].map(q => [q.id, q]));
+    }
+    return;
+  }
+  let done = 0;
+  await Promise.all(files.map(async f => {
+    if (!DATA[f]) { const arr = await getJSON("data/" + f); DATA[f] = new Map(arr.map(q => [q.id, q])); }
+    done++; if (onp) onp(`${done}/${files.length}`);
+  }));
+}
+const qOf = it => DATA[fileOf(it)].get(it.id);
+
+/* ---------- views ---------- */
+function show(v) {
+  for (const m of document.querySelectorAll(".view")) m.hidden = m.id !== "v-" + v;
+  $("#nav").hidden = v === "quiz";
+  for (const b of document.querySelectorAll("#nav button")) b.setAttribute("aria-current", b.dataset.v === v ? "page" : "false");
+  if (v === "home") renderHome();
+  if (v === "stats") renderStats();
+  if (v === "set") renderSet();
+  window.scrollTo(0, 0);
+}
+$("#nav").onclick = e => { const b = e.target.closest("button"); if (b) show(b.dataset.v); };
+
+/* ---------- quiz ---------- */
+async function start(items, cond) {
+  if (!items.length) return;
+  last = cond;
+  Q = {items, i: 0, res: [], sel: []};
+  show("quiz");
+  const files = [...new Set(items.map(fileOf))];
+  const body = $("#q-body");
+  body.innerHTML = `<p class="loading" id="ld">問題を読み込み中…</p>`;
+  try {
+    await loadFiles(files, txt => { const el = $("#ld"); if (el) el.textContent = `問題を読み込み中… ${txt}`; });
+  } catch (e) {
+    body.innerHTML = `<p class="loading">問題データを読み込めませんでした。通信状況を確認して、もう一度お試しください。</p>`;
+    return;
+  }
+  showQ();
+}
+function showQ() {
+  const it = Q.items[Q.i], q = qOf(it), c = CH[it.c];
+  Q.sel = [];
+  const st = status(rec(it));
+  $("#q-pos").textContent = `${Q.i + 1} / ${Q.items.length}`;
+  $("#q-pbar").style.width = (Q.i / Q.items.length * 100) + "%";
+  const multi = q.a.length > 1;
+  const stars = q.r ? " " + "★".repeat(q.r) : "";
+  $("#q-body").innerHTML = `
+    <div class="meta"><span class="tag">${esc(c.n + " " + c.name)}</span><span class="tag">${SECN[it.s]} 問${q.no}</span><span class="tag">${esc(q.pg)}${stars}</span>${q.nw ? '<span class="tag new">新規作成問題</span>' : ""}<span class="tag st-${st}">${STN[st]}</span></div>
+    ${q.cs ? `<div class="case"><p class="ch">状況</p><p>${rich(q.cs)}</p></div>` : ""}
+    <p class="stem">${rich(q.st)}</p>
+    ${q.f ? `<img class="fig" src="${esc(q.f)}" alt="問題の図">` : ""}
+    ${multi ? `<p class="hint">${q.a.length}つ選んでから「解答する」を押してください</p>` : ""}
+    <div class="opts" id="opts">${q.o.map((t, i) => `<button type="button" class="opt" data-i="${i + 1}"><span class="n">${i + 1}</span><span class="t">${rich(t)}${q.of && q.of[i] ? `<img src="${esc(q.of[i])}" alt="選択肢${i + 1}の図">` : ""}</span></button>`).join("")}</div>
+    <div id="fbk"></div>`;
+  $("#q-submit").hidden = !multi; $("#q-submit").disabled = true;
+  $("#q-next").hidden = true;
+  $("#opts").onclick = e => {
+    const b = e.target.closest(".opt"); if (!b || b.disabled) return;
+    const n = Number(b.dataset.i);
+    if (!multi) { answer([n]); return; }
+    Q.sel = Q.sel.includes(n) ? Q.sel.filter(x => x !== n) : Q.sel.concat(n);
+    if (Q.sel.length > q.a.length) Q.sel.shift();
+    for (const o of document.querySelectorAll(".opt")) o.classList.toggle("sel", Q.sel.includes(Number(o.dataset.i)));
+    $("#q-submit").disabled = Q.sel.length !== q.a.length;
+  };
+  window.scrollTo(0, 0);
+}
+function answer(sel) {
+  const it = Q.items[Q.i], q = qOf(it);
+  const ok = sel.length === q.a.length && sel.every(x => q.a.includes(x));
+  const before = status(rec(it));
+  record(it, ok);
+  const after = status(rec(it));
+  Q.res[Q.i] = {ok, before, after};
+  for (const o of document.querySelectorAll(".opt")) {
+    const n = Number(o.dataset.i);
+    o.disabled = true; o.classList.remove("sel");
+    if (q.a.includes(n)) o.classList.add("right");
+    else if (sel.includes(n)) o.classList.add("wrong");
+  }
+  const kj = q.kj ? `${q.kj}${IDX.kijun[q.kj] ? "：" + IDX.kijun[q.kj] : ""}` : "";
+  $("#fbk").innerHTML = `
+    <div class="fb ${ok ? "ok" : "ng"}"><p class="h">${ok ? "正解！" : "不正解"}</p><p>答え：${q.a.join("、")}${ok ? "" : `（あなたの解答：${sel.join("、")}）`}</p>
+      <p class="chg">判定：${STN[before]}${before !== after ? " → " + STN[after] : ""}</p></div>
+    ${q.kp ? `<div class="kp"><p class="k">解法の要点</p><p>${rich(q.kp)}</p></div>` : ""}
+    <div class="ex"><p class="k">解説</p><p>${rich(q.e)}</p>${q.ad ? `<p><b>＋補足</b> ${rich(q.ad)}</p>` : ""}</div>
+    ${q.w.length ? `<div class="ex"><p class="k">不正解の選択肢</p><ul>${q.w.map(w => `<li>${rich(w)}</li>`).join("")}</ul></div>` : ""}
+    ${kj ? `<p class="small">出題基準 ${esc(kj)}</p>` : ""}${q.pa ? `<p class="small">${esc(q.pa)}</p>` : ""}`;
+  $("#q-submit").hidden = true;
+  const nx = $("#q-next");
+  nx.hidden = false; nx.textContent = Q.i + 1 < Q.items.length ? "次へ" : "結果を見る";
+  $("#q-pbar").style.width = ((Q.i + 1) / Q.items.length * 100) + "%";
+  const fb = $("#fbk");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (fb.getBoundingClientRect().top > innerHeight * .75) fb.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "start"});
+  nx.focus({preventScroll: true});
+}
+$("#q-submit").onclick = () => { if (Q && Q.sel.length) answer(Q.sel.slice().sort((a, b) => a - b)); };
+$("#q-next").onclick = () => { if (Q.i + 1 < Q.items.length) { Q.i++; showQ(); } else showResult(); };
+$("#q-quit").onclick = () => {
+  if (!Q || !Q.res.filter(Boolean).length) { show("home"); return; }
+  ask("ここで終了して結果を表示しますか？", "終了する", showResult);
+};
+document.addEventListener("keydown", e => {
+  if ($("#v-quiz").hidden || !$("#m-dlg").hidden) return;
+  if (/^[1-5]$/.test(e.key)) { const b = document.querySelector(`.opt[data-i="${e.key}"]`); if (b && !b.disabled) b.click(); }
+  else if (e.key === "Enter" && !$("#q-next").hidden && document.activeElement !== $("#q-next")) $("#q-next").click();
+});
+
+function showResult() {
+  const done = Q.items.map((it, i) => ({it, r: Q.res[i]})).filter(x => x.r);
+  const okn = done.filter(x => x.r.ok).length;
+  $("#r-rate").textContent = done.length ? Math.round(okn / done.length * 100) + "%" : "--";
+  $("#r-sub").textContent = `${done.length}問中 ${okn}問正解`;
+  const wrong = done.filter(x => !x.r.ok).map(x => x.it);
+  $("#r-retry").hidden = !wrong.length;
+  $("#r-retry").onclick = () => start(wrong, last);
+  $("#r-list").innerHTML = done.map(({it, r}) => {
+    const q = qOf(it), c = CH[it.c];
+    const stem = String(q.st).replace(/\*\*/g, "");
+    return `<li><span class="mk ${r.ok ? "o" : "x2"}">${r.ok ? "○" : "×"}</span><span class="s">${esc(stem.length > 60 ? stem.slice(0, 60) + "…" : stem)}<span>${esc(c.n + " " + c.name)} ・ ${SECN[it.s]} 問${q.no}</span></span><span class="tag st-${r.after}">${STN[r.after]}</span></li>`;
+  }).join("");
+  Q = null;
+  show("result");
+}
+$("#r-again").onclick = () => { if (last) start(arrange(pool(last), last.ord, last.cnt), last); else show("home"); };
+$("#r-home").onclick = () => show("home");
+$("#b-start").onclick = () => { const o = opts(); start(arrange(pool(o), o.ord, o.cnt), o); };
+$("#b-weak").onclick = () => { const o = Object.assign(opts(), {tgt: "weak"}); start(arrange(pool(o), o.ord, o.cnt), o); };
+
+/* ---------- chapter picker ---------- */
+$("#b-ch").onclick = () => {
+  const chs = new Set(S.chs || CH.map(c => c.k));
+  $("#ch-list").innerHTML = CH.map(c => `<label class="ck"><input type="checkbox" value="${c.k}" ${chs.has(c.k) ? "checked" : ""}><span>${esc(c.n + " " + c.name)}</span><small>${c.q.length}問</small></label>`).join("");
+  $("#m-ch").hidden = false;
+};
+const boxes = () => [...document.querySelectorAll("#ch-list input")];
+$("#ch-all").onclick = () => boxes().forEach(b => b.checked = true);
+$("#ch-none").onclick = () => boxes().forEach(b => b.checked = false);
+$("#ch-cancel").onclick = () => $("#m-ch").hidden = true;
+$("#ch-ok").onclick = () => {
+  const sel = boxes().filter(b => b.checked).map(b => b.value);
+  if (!sel.length) return;
+  S.chs = sel.length === CH.length ? null : sel; saveSet();
+  $("#m-ch").hidden = true; renderHome();
+};
+$("#m-ch").onclick = e => { if (e.target.id === "m-ch") $("#m-ch").hidden = true; };
+
+/* ---------- dialog ---------- */
+function ask(msg, yes, fn) {
+  $("#dlg-msg").textContent = msg; $("#dlg-yes").textContent = yes;
+  $("#m-dlg").hidden = false; $("#dlg-yes").focus();
+  $("#dlg-yes").onclick = () => { $("#m-dlg").hidden = true; fn(); };
+}
+$("#dlg-no").onclick = () => $("#m-dlg").hidden = true;
+
+/* ---------- stats ---------- */
+function rowHTML(title, list, actions) {
+  const c = counts(list);
+  return `<div class="row"><div class="top"><b>${esc(title)}</b><span>${list.length}問</span></div>
+    <div class="sbar">${barHTML(c, list.length)}</div>
+    <div class="nums">${["perfect", "ok", "weak", "none"].map(s => `<span><span class="dot" style="background:${STC[s]}"></span>${STN[s]} ${c[s]}</span>`).join("")}</div>
+    ${actions ? actions(c) : ""}</div>`;
+}
+function renderStats() {
+  if (!IDX) return;
+  $("#st-sec").innerHTML = SECN.map((n, s) => rowHTML(n, ALL.filter(it => it.s === s))).join("");
+  $("#st-ch").innerHTML = CH.map(c => rowHTML(c.n + " " + c.name, ALL.filter(it => it.k === c.k),
+    cc => `<div class="acts"><button type="button" class="mini" data-k="${c.k}" data-t="all">この章を解く</button><button type="button" class="mini w" data-k="${c.k}" data-t="weak" ${cc.weak ? "" : "disabled"}>苦手 ${cc.weak}問</button></div>`)).join("");
+}
+$("#st-ch").onclick = e => {
+  const b = e.target.closest("button[data-k]"); if (!b || b.disabled) return;
+  S.chs = [b.dataset.k]; S.tgt = b.dataset.t; saveSet();
+  const o = opts(); start(arrange(pool(o), o.ord, o.cnt), o);
+};
+
+/* ---------- settings ---------- */
+function renderSet() { renderDays(); $("#sync-set").textContent = syncText(); renderInstall(); }
+$("#exam-in").onchange = e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) { S.exam = e.target.value; S.examT = Date.now(); saveSet(); writeSettings(); renderDays(); } };
+$("#exam-reset").onclick = () => { S.exam = DEF_EXAM; S.examT = Date.now(); saveSet(); writeSettings(); renderDays(); };
+$("#b-reset").onclick = () => ask("すべての学習記録を消去して、全問を未学習に戻します。元には戻せません。", "リセットする", async () => {
+  const ks = new Set([...Object.keys(P), ...CH.map(c => c.k)]);
+  P = {}; saveP();
+  if (db && dbReady) for (const k of ks) { P[k] = {}; queueWrite(k, 0); }
+  renderSet();
+});
+
+/* ---------- sync (account database) ---------- */
+function syncText() {
+  return {wait: "記録の保存先を確認中…", ok: "記録はアカウントに保存されています（ほかの端末でも同じ記録を使えます）。",
+    local: "記録はこの端末に保存されています。別の端末に移すときは設定の「記録を書き出す」を使ってください。", err: "アカウントへの保存に失敗しました。この端末には保存されています。"}[sync];
+}
+function setSync(s) { sync = s; const a = $("#sync-home"), b = $("#sync-set"); if (a) a.textContent = syncText(); if (b) b.textContent = syncText(); }
+const wq = {};
+function queueWrite(k, delay = 800) {
+  if (!db || !dbReady) return;
+  const w = wq[k] || (wq[k] = {});
+  clearTimeout(w.t); w.t = setTimeout(() => { w.t = 0; flush(k); }, delay);
+}
+async function flush(k) {
+  const w = wq[k];
+  if (w.busy) { w.again = true; return; }
+  w.busy = true;
+  try { await db.doc(`data/users/${uid}/p_${k}`).set({k, p: P[k] || {}}); setSync("ok"); }
+  catch (e) { setSync("err"); }
+  w.busy = false;
+  if (w.again) { w.again = false; flush(k); }
+}
+async function writeSettings() {
+  if (!db || !dbReady) return;
+  try { await db.doc(`data/users/${uid}/settings`).set({exam: S.exam, examT: S.examT || 0}); } catch (e) { setSync("err"); }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) for (const k in wq) if (wq[k].t) { clearTimeout(wq[k].t); wq[k].t = 0; flush(k); }
+});
+const newer = (a, b) => !b || (a.n || 0) > (b.n || 0) || ((a.n || 0) === (b.n || 0) && (a.t || 0) > (b.t || 0));
+async function initDB() {
+  if (!window.claude || !window.claude.use) { setSync("local"); return; }
+  const to = setTimeout(() => { if (!dbReady) setSync("local"); }, 15000);
+  try {
+    const user = await claude.use("user"), d = await claude.use("db");
+    if (!user || !d) { clearTimeout(to); setSync("local"); return; }
+    uid = await user.id();
+    if (!uid) { clearTimeout(to); setSync("local"); return; }
+    db = d;
+    for (let i = 0; i < 6; i++) {
+      const snap = await db.collection(`data/users/${uid}`).get();
+      const remote = {}; let rs = null;
+      for (const doc of snap.docs) { const v = doc.data() || {}; if (v.k && v.p) remote[v.k] = v.p; if (v.exam) rs = v; }
+      for (const k in remote) { const m = P[k] || (P[k] = {}); for (const id in remote[k]) if (newer(remote[k][id], m[id])) m[id] = remote[k][id]; }
+      if (rs && (rs.examT || 0) > (S.examT || 0)) { S.exam = rs.exam; S.examT = rs.examT || 0; saveSet(); }
+      saveP();
+      if (!(snap.metadata && snap.metadata.fromCache)) {
+        clearTimeout(to); dbReady = true; setSync("ok");
+        for (const k in P) { const r = remote[k] || {}; if (Object.keys(P[k]).some(id => !r[id] || r[id].n !== P[k][id].n || r[id].t !== P[k][id].t)) queueWrite(k, 300); }
+        if (!rs || rs.exam !== S.exam) writeSettings();
+        if (!$("#v-home").hidden) renderHome();
+        if (!$("#v-stats").hidden) renderStats();
+        return;
+      }
+      await new Promise(r => setTimeout(r, 2000));
+    }
+    clearTimeout(to); setSync("local");
+  } catch (e) { clearTimeout(to); setSync(db ? "err" : "local"); }
+}
+
+/* ---------- app mode (claude.ai / home-screen app) ---------- */
+const IN_CLAUDE = !!(window.claude && window.claude.use);
+let inFrame = true; try { inFrame = window.top !== window; } catch (e) { inFrame = true; }
+const STANDALONE = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const CAN_SW = !IN_CLAUDE && !inFrame && "serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost");
+const DATA_FILES = () => BUNDLED ? ["questions.json", "figures.json"] : CH.flatMap(c => [c.file, c.ffile]);
+function renderInstall() {
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  let h;
+  if (STANDALONE) h = `<p class="small">ホーム画面のアプリとして起動しています。</p>`;
+  else if (IN_CLAUDE || inFrame) h = `<p class="small">このページはclaude.ai上で動いているため、ホーム画面からアプリとして起動することはできません。アプリとして使うには、GitHub Pagesなどに置いたアプリ版のページを開いて追加してください。記録は「記録を書き出す」で移せます。</p>`;
+  else if (ios) h = `<ol class="steps"><li>Safariでこのページを開く</li><li>画面下の共有ボタン（四角から矢印が出たアイコン）をタップ</li><li>「ホーム画面に追加」→「追加」</li></ol><p class="small">ホーム画面のアイコンから開くと、全画面のアプリとして使えます。</p>`;
+  else h = `<ol class="steps"><li>Chromeでこのページを開く</li><li>右上のメニュー（︙）をタップ</li><li>「アプリをインストール」または「ホーム画面に追加」</li></ol>${deferredPrompt ? `<p><button class="mini" id="b-inst" type="button">今すぐインストール</button></p>` : ""}`;
+  $("#inst-body").innerHTML = h;
+  const bi = $("#b-inst");
+  if (bi) bi.onclick = async () => { const ev = deferredPrompt; deferredPrompt = null; try { ev.prompt(); await ev.userChoice; } catch (e) {} renderInstall(); };
+  $("#card-off").hidden = !CAN_SW;
+  if (CAN_SW) offStatus();
+}
+let deferredPrompt = null;
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredPrompt = e; if (!$("#v-set").hidden) renderInstall(); });
+async function offStatus() {
+  if (!CH.length || !window.caches) return;
+  const fs = DATA_FILES(); let n = 0;
+  for (const f of fs) if (await caches.match(DPATH + f)) n++;
+  $("#off-st").textContent = n === fs.length ? "全問題をオフライン用に保存済みです。" : BUNDLED ? "まだ保存されていません。" : `保存済み ${n}/${fs.length} ファイル`;
+}
+$("#b-off").onclick = async () => {
+  const fs = DATA_FILES(); let d = 0; $("#b-off").disabled = true;
+  try {
+    for (const f of fs) { const r = await fetch(DPATH + f); if (!r.ok) throw 0; await r.arrayBuffer(); d++; $("#off-st").textContent = `保存中… ${d}/${fs.length}`; }
+    await offStatus();
+  } catch (e) { $("#off-st").textContent = "保存できませんでした。通信状況を確認してください。"; }
+  $("#b-off").disabled = false;
+};
+if (CAN_SW) {
+  addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+}
+
+/* ---------- backup ---------- */
+function openBk(mode) {
+  $("#m-bk").hidden = false; $("#bk-res").textContent = "";
+  const ta = $("#bk-text");
+  if (mode === "exp") {
+    $("#bk-title").textContent = "記録を書き出す";
+    let n = 0; for (const k in P) n += Object.keys(P[k]).length;
+    $("#bk-msg").textContent = `${n}問分の記録です。下の内容をすべてコピーして、移したい先の「記録を読み込む」に貼り付けてください。`;
+    ta.value = JSON.stringify({app: "kq", v: 1, at: Date.now(), exam: S.exam, examT: S.examT || 0, p: P});
+    ta.readOnly = true;
+    $("#bk-file-row").hidden = true;
+    $("#bk-foot").innerHTML = `${IN_CLAUDE || inFrame ? "" : `<button class="btn2" id="bk-dl" type="button" style="margin:0">ファイルに保存</button>`}<button class="go" id="bk-copy" type="button">コピー</button>`;
+    $("#bk-copy").onclick = async () => {
+      try { await navigator.clipboard.writeText(ta.value); $("#bk-res").textContent = "コピーしました。"; }
+      catch (e) { ta.focus(); ta.select(); $("#bk-res").textContent = "自動でコピーできませんでした。選択された内容を長押ししてコピーしてください。"; }
+    };
+    const dl = $("#bk-dl");
+    if (dl) dl.onclick = () => {
+      const t = new Date(), name = `kokushi-kiroku-${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, "0")}${String(t.getDate()).padStart(2, "0")}.json`;
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ta.value], {type: "application/json"})); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    };
+  } else {
+    $("#bk-title").textContent = "記録を読み込む";
+    $("#bk-msg").textContent = "書き出した内容を貼り付けるか、保存したファイルを選んでください。今の記録と合わせ、問題ごとに解答回数の多いほうの記録を残します。";
+    ta.value = ""; ta.readOnly = false;
+    $("#bk-file-row").hidden = false;
+    $("#bk-foot").innerHTML = `<button class="go" id="bk-load" type="button">読み込む</button>`;
+    $("#bk-file").value = "";
+    $("#bk-file").onchange = async e => { const f = e.target.files[0]; if (f) ta.value = await f.text(); };
+    $("#bk-load").onclick = () => {
+      let d; try { d = JSON.parse(ta.value.trim()); } catch (e) { $("#bk-res").textContent = "内容を読み取れませんでした。書き出した内容をすべて貼り付けてください。"; return; }
+      if (!d || d.app !== "kq" || typeof d.p !== "object") { $("#bk-res").textContent = "このアプリの記録ではないようです。"; return; }
+      let n = 0;
+      for (const k in d.p) {
+        if (!CH.some(c => c.k === k) || typeof d.p[k] !== "object") continue;
+        const m = P[k] || (P[k] = {});
+        for (const id in d.p[k]) { const r = d.p[k][id]; if (r && typeof r.n === "number" && newer(r, m[id])) { m[id] = {n: r.n, c: r.c || 0, h: String(r.h || "").replace(/[^01]/g, "").slice(-3), t: r.t || 0}; n++; } }
+        queueWrite(k, 300);
+      }
+      if (d.exam && /^\d{4}-\d{2}-\d{2}$/.test(d.exam) && (d.examT || 0) > (S.examT || 0)) { S.exam = d.exam; S.examT = d.examT; saveSet(); writeSettings(); }
+      saveP();
+      $("#bk-res").textContent = `読み込みました（${n}問分の記録を更新）。`;
+      renderDays();
+    };
+  }
+}
+$("#b-exp").onclick = () => openBk("exp");
+$("#b-imp").onclick = () => openBk("imp");
+$("#bk-close").onclick = () => $("#m-bk").hidden = true;
+$("#m-bk").onclick = e => { if (e.target.id === "m-bk") $("#m-bk").hidden = true; };
+
+/* ---------- boot ---------- */
+renderDays();
+(async () => {
+  try {
+    IDX = await getJSON(DPATH + "index.json");
+  } catch (e) { $("#today").textContent = "問題データを読み込めませんでした。ページを開き直してください。"; return; }
+  CH = IDX.chapters;
+  CH.forEach((c, ci) => c.q.forEach(([id, s, cn]) => ALL.push({c: ci, k: c.k, id, s, cn})));
+  if (S.chs) { S.chs = S.chs.filter(k => CH.some(c => c.k === k)); if (!S.chs.length) S.chs = null; }
+  renderHome();
+})();
+initDB();
+}
+</script>
+</body>
+</html>
