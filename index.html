@@ -494,8 +494,7 @@ function answer(sel) {
   }
   const kj = q.kj ? `${q.kj}${IDX.kijun[q.kj] ? "：" + IDX.kijun[q.kj] : ""}` : "";
   $("#fbk").innerHTML = `
-    <div class="fb ${ok ? "ok" : "ng"}"><p class="h">${ok ? "正解！" : "不正解"}</p><p>答え：${q.a.join("、")}${ok ? "" : `（あなたの解答：${sel.join("、")}）`}</p>
-      <p class="chg">判定：${STN[before]}${before !== after ? " → " + STN[after] : ""}</p></div>
+    <div class="fb ${ok ? "ok" : "ng"}"><p class="h">${ok ? "正解！" : "不正解"}</p><p>答え：${q.a.join("、")}${ok ? "" : `（あなたの解答：${sel.join("、")}）`}</p></div>
     ${q.kp ? `<div class="kp"><p class="k">解法の要点</p><p>${rich(q.kp)}</p></div>` : ""}
     <div class="ex"><p class="k">解説</p><p>${rich(q.e)}</p>${q.ad ? `<p><b>＋補足</b> ${rich(q.ad)}</p>` : ""}</div>
     ${q.w.length ? `<div class="ex"><p class="k">不正解の選択肢</p><ul>${q.w.map(w => `<li>${rich(w)}</li>`).join("")}</ul></div>` : ""}
