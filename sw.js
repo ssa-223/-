@@ -1,6 +1,6 @@
 // 看護師国試 問題アプリ service worker
 // 問題データを更新したときは VERSION を変えると、古いキャッシュが消えて新しいデータに入れ替わります。
-const VERSION = "kq-2026-12-13";
+const VERSION = "kq-2026-12-14";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon-32.png", "./index.json"];
 
