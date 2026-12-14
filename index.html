@@ -75,6 +75,7 @@ h2{font-size:22px;line-height:1.2;margin:0 0 14px;font-weight:800}
 .note{font-size:13px;color:var(--mute);margin:12px 0 0}
 </style>
   <section class="wrap panel">
+    <div class="resume" id="resume" hidden></div>
     <h2>問題を解く</h2>
     <div class="field"><p class="fl">問題の種類</p><div class="chips" id="c-sec"></div></div>
     <div class="field"><p class="fl">範囲</p><button class="pick" id="b-ch" type="button"><span id="ch-label">全26章</span></button></div>
@@ -294,6 +295,21 @@ let Q = null, last = null;
 let db = null, uid = null, dbReady = false, sync = "wait";
 
 const saveSet = () => ls.set("kq_set_v1", S);
+/* 中断した問題：{cur:{items:"k:id,...", i, r:"10_1", cond, n}, t} */
+let SESS = ls.get("kq_cur_v1", {cur: null, t: 0}) || {cur: null, t: 0};
+let sessTimer = null;
+function saveSess(cur) {
+  SESS = {cur, t: Date.now()}; ls.set("kq_cur_v1", SESS);
+  clearTimeout(sessTimer); sessTimer = setTimeout(writeSess, 600);
+}
+function curFromQ() {
+  if (!Q || !last) return null;
+  return {items: Q.items.map(it => it.k + ":" + it.id).join(","), i: Q.i,
+    r: Q.items.map((_, j) => Q.res[j] ? (Q.res[j].ok ? "1" : "0") : "_").join(""),
+    cond: Object.assign({}, last, {chs: [...last.chs]})};
+}
+const keepSess = () => { const c = curFromQ(); if (c) saveSess(c); };
+const sessAnswered = c => c ? [...c.r].filter(x => x !== "_").length : 0;
 const saveP = () => ls.set("kq_prog_v1", P);
 const rec = it => (P[it.k] || {})[it.id];
 function status(r) {
@@ -336,6 +352,7 @@ function barHTML(c, total) {
 function renderHome() {
   renderDays();
   if (!IDX) return;
+  renderResume();
   const c = counts(ALL);
   $("#sum-bar").innerHTML = barHTML(c, ALL.length);
   $("#sum-leg").innerHTML = ["perfect", "ok", "weak", "none"].map(s => `<li><span class="dot" style="background:${STC[s]}"></span>${STN[s]}<b>${c[s].toLocaleString()}</b></li>`).join("");
@@ -432,10 +449,15 @@ function show(v) {
 $("#nav").onclick = e => { const b = e.target.closest("button"); if (b) show(b.dataset.v); };
 
 /* ---------- quiz ---------- */
-async function start(items, cond) {
+function start(items, cond) {
   if (!items.length) return;
+  const c = SESS.cur, n = sessAnswered(c);
+  if (n) { ask(`中断中の問題（${c.items.split(",").length}問中${n}問解答済み）があります。新しく始めると、中断中の問題は消えます。`, "新しく始める", () => begin(items, cond)); return; }
+  begin(items, cond);
+}
+async function begin(items, cond, state) {
   last = cond;
-  Q = {items, i: 0, res: [], sel: []};
+  Q = Object.assign({items, i: 0, res: [], sel: []}, state || {});
   show("quiz");
   const files = [...new Set(items.map(fileOf))];
   const body = $("#q-body");
@@ -446,7 +468,42 @@ async function start(items, cond) {
     body.innerHTML = `<p class="loading">問題データを読み込めませんでした。通信状況を確認して、もう一度お試しください。</p>`;
     return;
   }
+  if (Q.i >= Q.items.length) { showResult(); return; }
+  keepSess();
   showQ();
+}
+function resume(end) {
+  const c = SESS.cur; if (!c) return;
+  const map = new Map(ALL.map(it => [it.k + ":" + it.id, it]));
+  const items = [], res = []; let i = 0;
+  c.items.split(",").forEach((key, j) => {
+    const it = map.get(key); if (!it) { if (j < c.i) i--; return; }
+    if (c.r[j] === "1" || c.r[j] === "0") res[items.length] = {ok: c.r[j] === "1", resumed: true};
+    items.push(it);
+  });
+  if (!items.length) { saveSess(null); renderHome(); return; }
+  i = Math.max(0, c.i + i);
+  if (res[i]) i++;
+  if (end) i = items.length;
+  const cond = Object.assign({}, c.cond, {chs: new Set(c.cond.chs || [])});
+  begin(items, cond, {i, res});
+}
+function renderResume() {
+  const el = $("#resume"), c = SESS.cur;
+  if (!c || !IDX) { el.hidden = true; return; }
+  const total = c.items.split(",").length, n = sessAnswered(c), ok = [...c.r].filter(x => x === "1").length;
+  let next = c.i + (c.r[c.i] && c.r[c.i] !== "_" ? 1 : 0);
+  const sec = c.cond.sec === "all" ? "全部" : SECN[Number(c.cond.sec)];
+  const pos = next >= total ? "最後まで解答済み" : `${next + 1}問目から`;
+  el.innerHTML = `<p class="rt">中断中の問題があります</p>
+    <p class="rs">${esc(sec)} ${total}問中 ${pos}（${n}問解答・${ok}問正解）</p>
+    <div class="ra"><button class="btn2" id="rs-end" type="button">結果を見て終了</button><button class="go" id="rs-go" type="button">続きから</button></div>`;
+  el.hidden = false;
+  $("#rs-go").onclick = () => resume(false);
+  $("#rs-end").onclick = () => {
+    if (!n) { saveSess(null); renderHome(); return; }
+    resume(true);
+  };
 }
 function showQ() {
   const it = Q.items[Q.i], q = qOf(it), c = CH[it.c];
@@ -484,6 +541,7 @@ function answer(sel) {
   record(it, ok);
   const after = status(rec(it));
   Q.res[Q.i] = {ok, before, after};
+  keepSess();
   for (const o of document.querySelectorAll(".opt")) {
     const n = Number(o.dataset.i);
     o.disabled = true; o.classList.remove("sel");
@@ -507,10 +565,10 @@ function answer(sel) {
   nx.focus({preventScroll: true});
 }
 $("#q-submit").onclick = () => { if (Q && Q.sel.length) answer(Q.sel.slice().sort((a, b) => a - b)); };
-$("#q-next").onclick = () => { if (Q.i + 1 < Q.items.length) { Q.i++; showQ(); } else showResult(); };
+$("#q-next").onclick = () => { if (Q.i + 1 < Q.items.length) { Q.i++; keepSess(); showQ(); } else showResult(); };
 $("#q-quit").onclick = () => {
-  if (!Q || !Q.res.filter(Boolean).length) { show("home"); return; }
-  ask("ここで終了して結果を表示しますか？", "終了する", showResult);
+  if (!Q || !Q.res.filter(Boolean).length) { Q = null; saveSess(null); show("home"); return; }
+  ask("ここで中断しますか？ 続きはホーム画面の「続きから」で再開できます。", "中断する", () => { keepSess(); Q = null; show("home"); });
 };
 document.addEventListener("keydown", e => {
   if ($("#v-quiz").hidden || !$("#m-dlg").hidden) return;
@@ -529,9 +587,10 @@ function showResult() {
   $("#r-list").innerHTML = done.map(({it, r}) => {
     const q = qOf(it), c = CH[it.c];
     const stem = String(q.st).replace(/\*\*/g, "");
-    return `<li><span class="mk ${r.ok ? "o" : "x2"}">${r.ok ? "○" : "×"}</span><span class="s">${esc(stem.length > 60 ? stem.slice(0, 60) + "…" : stem)}<span>${esc(c.n + " " + c.name)} ・ ${SECN[it.s]} 問${q.no}</span></span><span class="tag st-${r.after}">${STN[r.after]}</span></li>`;
+    const after = r.after || status(rec(it));
+    return `<li><span class="mk ${r.ok ? "o" : "x2"}">${r.ok ? "○" : "×"}</span><span class="s">${esc(stem.length > 60 ? stem.slice(0, 60) + "…" : stem)}<span>${esc(c.n + " " + c.name)} ・ ${SECN[it.s]} 問${q.no}</span></span><span class="tag st-${after}">${STN[after]}</span></li>`;
   }).join("");
-  Q = null;
+  Q = null; saveSess(null);
   show("result");
 }
 $("#r-again").onclick = () => { if (last) start(arrange(pool(last), last.ord, last.cnt), last); else show("home"); };
@@ -591,7 +650,7 @@ $("#exam-in").onchange = e => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) 
 $("#exam-reset").onclick = () => { S.exam = DEF_EXAM; S.examT = Date.now(); saveSet(); writeSettings(); renderDays(); };
 $("#b-reset").onclick = () => ask("すべての学習記録を消去して、全問を未学習に戻します。元には戻せません。", "リセットする", async () => {
   const ks = new Set([...Object.keys(P), ...CH.map(c => c.k)]);
-  P = {}; saveP();
+  P = {}; saveP(); saveSess(null);
   if (db && dbReady) for (const k of ks) { P[k] = {}; queueWrite(k, 0); }
   renderSet();
 });
@@ -617,6 +676,10 @@ async function flush(k) {
   w.busy = false;
   if (w.again) { w.again = false; flush(k); }
 }
+async function writeSess() {
+  if (!db || !dbReady) return;
+  try { await db.doc(`data/users/${uid}/session`).set({sess: SESS.cur, st: SESS.t}); } catch (e) { setSync("err"); }
+}
 async function writeSettings() {
   if (!db || !dbReady) return;
   try { await db.doc(`data/users/${uid}/settings`).set({exam: S.exam, examT: S.examT || 0}); } catch (e) { setSync("err"); }
@@ -636,8 +699,9 @@ async function initDB() {
     db = d;
     for (let i = 0; i < 6; i++) {
       const snap = await db.collection(`data/users/${uid}`).get();
-      const remote = {}; let rs = null;
-      for (const doc of snap.docs) { const v = doc.data() || {}; if (v.k && v.p) remote[v.k] = v.p; if (v.exam) rs = v; }
+      const remote = {}; let rs = null, rq = null;
+      for (const doc of snap.docs) { const v = doc.data() || {}; if (v.k && v.p) remote[v.k] = v.p; if (v.exam) rs = v; if ("st" in v) rq = v; }
+      if (rq && (rq.st || 0) > (SESS.t || 0) && !Q) { SESS = {cur: rq.sess || null, t: rq.st}; ls.set("kq_cur_v1", SESS); }
       for (const k in remote) { const m = P[k] || (P[k] = {}); for (const id in remote[k]) if (newer(remote[k][id], m[id])) m[id] = remote[k][id]; }
       if (rs && (rs.examT || 0) > (S.examT || 0)) { S.exam = rs.exam; S.examT = rs.examT || 0; saveSet(); }
       saveP();
@@ -645,6 +709,7 @@ async function initDB() {
         clearTimeout(to); dbReady = true; setSync("ok");
         for (const k in P) { const r = remote[k] || {}; if (Object.keys(P[k]).some(id => !r[id] || r[id].n !== P[k][id].n || r[id].t !== P[k][id].t)) queueWrite(k, 300); }
         if (!rs || rs.exam !== S.exam) writeSettings();
+        if (!rq || (rq.st || 0) < (SESS.t || 0)) writeSess();
         if (!$("#v-home").hidden) renderHome();
         if (!$("#v-stats").hidden) renderStats();
         return;
@@ -761,6 +826,11 @@ renderDays();
 initDB();
 }
 </script>
+<style>
+.resume{border:1px solid var(--line);border-radius:10px;padding:12px 14px 14px;margin:0 0 22px;background:var(--bg)}
+.resume p{margin:0}.resume .rt{font-weight:700;font-size:16px}.resume .rs{font-size:14px;color:var(--mute);margin:2px 0 10px}
+.resume .ra{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px}.resume .ra button{margin:0;min-height:48px;font-size:16px}
+</style>
 <style id="simple">
 /* シンプル版：白黒＋状態色だけ。線は細く、塗りは最小限 */
 :root{--bg:light-dark(#ffffff,#121212);--card:light-dark(#f4f4f4,#1e1e1e);--line:light-dark(#e2e2e2,#333333);--ink:light-dark(#1b1b1b,#ececec);--mute:light-dark(#6e6e6e,#9b9b9b);--band:var(--ink);--sel:var(--ink);--bandink:var(--ink);--acc:var(--ink);--pf:#d0a21f;--ok:#2f9466;--wk:#d4483f;--no:light-dark(#d6d6d6,#444444)}
